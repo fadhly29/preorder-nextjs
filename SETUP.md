@@ -46,16 +46,55 @@ npm install
 
 ### 2.3 Konfigurasi Google OAuth (Opsional)
 
+Google OAuth memungkinkan pengguna masuk/daftar menggunakan akun Google mereka.
+
+#### Langkah 1 — Setup di Google Cloud Console
+
 1. Buka [Google Cloud Console](https://console.cloud.google.com)
-2. Buat project baru → **APIs & Services → Credentials → Create OAuth 2.0 Client**
-3. Application type: **Web application**
-4. Authorized redirect URIs:
-   ```
-   https://[PROJECT_REF].supabase.co/auth/v1/callback
-   ```
+2. Buat project baru atau pilih project yang sudah ada
+3. Navigasi ke **APIs & Services → OAuth consent screen**
+   - Pilih **External** (kecuali kamu punya Google Workspace)
+   - Isi **App name**, **User support email**, dan **Developer contact information**
+   - Tambahkan `pohub.app` sebagai **Authorized domain** jika sudah production
+   - Lewati scope (tidak perlu menambahkan)
+   - Tambahkan email test user jika status **Testing** (disarankan)
+4. Navigasi ke **APIs & Services → Credentials**
+   - Klik **Create Credentials → OAuth 2.0 Client ID**
+   - **Application type**: Web application
+   - **Name**: POHub (atau nama lain)
+   - **Authorized JavaScript origins**:
+     ```
+     http://localhost:3000
+     https://[NAMA_PROJECT].vercel.app     (untuk production — sesuaikan)
+     ```
+   - **Authorized redirect URIs**:
+     ```
+     https://[PROJECT_REF].supabase.co/auth/v1/callback
+     ```
+   - Klik **Create**
 5. Salin **Client ID** dan **Client Secret**
-6. Kembali ke Supabase → **Authentication → Providers → Google**
-7. Tempel Client ID dan Client Secret, lalu aktifkan
+
+#### Langkah 2 — Aktifkan di Supabase
+
+1. Buka Supabase Dashboard → **Authentication → Providers**
+2. Klik **Google**
+3. Tempel **Client ID** dan **Client Secret**
+4. **Enabled**: pastikan dalam keadaan **ON**
+5. Klik **Save**
+
+#### Bagaimana Alurnya?
+
+1. Pengguna klik "Daftar/Masuk dengan Google"
+2. Diarahkan ke halaman login Google
+3. Setelah login, Google redirect ke Supabase Auth callback
+4. Supabase menukar kode OAuth dengan sesi, lalu redirect ke:
+   `http://localhost:3000/api/auth/callback`
+5. Callback membuat akun di database lokal (jika baru):
+   - `email` dari akun Google
+   - `businessName` dari nama profil Google (fallback: "Toko Baru")
+6. Redirect ke `/dashboard` (jika sudah punya toko) atau `/toko?welcome=1`
+
+> **Catatan**: App callback route (`/api/auth/callback`) menangani pembuatan user di database lokal. Pastikan URL Supabase callback (`[PROJECT_REF].supabase.co/auth/v1/callback`) sudah terdaftar di Google Console sebagai Authorized redirect URI.
 
 ### 2.4 Konfigurasi URL Redirect
 
@@ -348,7 +387,12 @@ vercel --prod
 ### Google Login tidak bekerja
 
 - Verifikasi Authorized redirect URI di Google Console sudah benar
+  - Harus: `https://[PROJECT_REF].supabase.co/auth/v1/callback`
 - Pastikan Google provider sudah diaktifkan di Supabase
+- **Error "redirect_uri_mismatch"** — Cocokkan URL di Google Console dengan yang ada di Supabase → Authentication → Providers → Google → Callback URL (atau Redirect URL)
+- **Error "403: access_denied"** — Pastikan email kamu sudah terdaftar sebagai Test User di Google Cloud Console → OAuth consent screen, atau set aplikasi ke **In Production**
+- **User terdaftar tapi tidak masuk** — Periksa Supabase Auth → Users, apakah user muncul? Jika tidak, ada masalah dengan `exchangeCodeForSession`
+- **Callback redirect ke halaman error** — Jalankan dengan membuka Network tab di browser, periksa respon dari `/api/auth/callback` dan `/auth/v1/callback`
 
 ---
 

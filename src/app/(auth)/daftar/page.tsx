@@ -8,12 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { register } from "@/actions/auth";
+import { register, loginWithGoogle } from "@/actions/auth";
+import { GoogleIcon } from "@/components/ui/google-icon";
 import { CheckCircle } from "lucide-react";
 
 export default function DaftarPage() {
   const [isPending, startTransition] = useTransition();
   const [registered, setRegistered] = useState<string | null>(null);
+  const [googlePending, setGooglePending] = useState(false);
 
   function handleRegister(formData: FormData) {
     startTransition(async () => {
@@ -24,6 +26,17 @@ export default function DaftarPage() {
         toast.error(result.error);
       }
     });
+  }
+
+  async function handleGoogleLogin() {
+    setGooglePending(true);
+    const result = await loginWithGoogle();
+    if (result.success) {
+      window.location.href = result.data.url;
+    } else {
+      toast.error(result.error);
+      setGooglePending(false);
+    }
   }
 
   if (registered) {
@@ -58,6 +71,26 @@ export default function DaftarPage() {
         <CardDescription>Buat akun POHub untuk mulai mengelola pesanan</CardDescription>
       </CardHeader>
       <CardContent>
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={handleGoogleLogin}
+          disabled={googlePending}
+          type="button"
+        >
+          <GoogleIcon />
+          {googlePending ? "Mengalihkan..." : "Daftar dengan Google"}
+        </Button>
+
+        <div className="relative my-4">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-border" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-white px-2 text-muted-foreground">atau</span>
+          </div>
+        </div>
+
         <form action={handleRegister} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="businessName">Nama Bisnis</Label>
